@@ -1,0 +1,29 @@
+# Secretos
+.env
+.env.*
+!.env.example
+maria
+
+# Dependencias y logs
+node_modules/
+*.log
+logs/
+
+# Copias manuales (con git ya no hacen falta)
+*.before-*
+*.bueno
+*.backup
+*.backup_*
+*.bak
+backups/
+_retirados/
+
+# Datos y binarios (no son código)
+*.sql
+*.csv
+*.deb
+
+# Ficheros temporales de editores
+*.swp
+*.swo
+

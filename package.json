@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.81.0",
+    "axios": "^1.15.0",
+    "csv-parser": "^3.2.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-basic-auth": "^1.2.1",
+    "http-proxy-middleware": "^3.0.5",
+    "modbus-serial": "^8.0.23",
+    "mysql2": "^3.22.0",
+    "net": "^1.0.2",
+    "node-cron": "^4.2.1"
+  }
+}

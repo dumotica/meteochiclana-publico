@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MeteoChiclana</title>
+    <meta name="description" content="Temperatura, viento, lluvia y radiación en tiempo real en Chiclana de la Frontera. Pregúntale al Oráculo IA lo que quieras sobre el tiempo histórico y pronóstico.">
+    <meta property="og:title" content="MeteoChiclana – Tu estación meteorológica personal">
+<meta property="og:description" content="Datos en vivo de temperatura, lluvia, viento y más. Con IA que responde cualquier pregunta sobre el tiempo.">
+<meta property="og:image" content="https://dumotica.com/icon.png">
+<meta property="og:url" content="https://dumotica.com/">
+<meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="theme-color" content="#a0d4ee">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script defer src="https://analisis.dumotica.com/script.js" data-website-id="33d32c66-a4bb-4b7a-bfbb-9ce955fd5828"></script>
+    <style>
+        /* ── SISTEMA DE FUENTES APPLE ── */
+        :root {
+            --font: -apple-system, "SF Pro Display", "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+            --mono: "SF Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+            /* Paleta naturaleza-Apple */
+            --sky1:    #c8e8f5;
+            --sky2:    #a0d4ee;
+            --sky3:    #7abede;
+            --leaf1:   #b8ddc8;
+            --leaf2:   #8fc4a8;
+            --bg-grad: linear-gradient(160deg, #daeef8 0%, #b8d8e8 30%, #c8e4d4 70%, #a8d0bc 100%);
+
+            /* Glassmorphism */
+            --glass:      rgba(255,255,255,0.55);
+            --glass-dark: rgba(255,255,255,0.35);
+            --glass-bd:   rgba(255,255,255,0.7);
+            --blur:       blur(24px);
+            --blur-sm:    blur(16px);
+
+            /* Texto */
+            --t1: rgba(0,0,0,0.85);
+            --t2: rgba(0,0,0,0.55);
+            --t3: rgba(0,0,0,0.35);
+            --t-white: rgba(255,255,255,0.95);
+            --t-white2: rgba(255,255,255,0.65);
+
+            /* Colores semánticos */
+            --blue:   #0071e3;
+            --teal:   #0096a0;
+            --green:  #1c8040;
+            --orange: #c96000;
+            --red:    #c0392b;
+            --purple: #6b4fa8;
+            --rain-c: #2a7db8;
+
+            /* Sombras */
+            --shadow-sm: 0 2px 12px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-md: 0 8px 32px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06);
+            --shadow-lg: 0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.08);
+
+            /* Tendencias */
+            --up:     #1c8040;
+            --down:   #c0392b;
+            --stable: rgba(0,0,0,0.3);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            font-family: var(--font);
+            background: var(--bg-grad);
+            background-attachment: fixed;
+            color: var(--t1);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Fondo fijo con ruido sutil */
+        body::before {
+            content: "";
+            position: fixed; inset: 0; z-index: 0;
+            background: var(--bg-grad);
+        }
+
+        .app {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column;
+            padding: 12px 14px;
+            gap: 10px;
+            max-width: 1400px;
+            margin: 0 auto;
+            min-height: 100dvh;
+        }
+
+        /* ════════════════════════════
+           GLASSMORPHISM MIXIN BASE
+        ════════════════════════════ */
+        .glass {
+            background: var(--glass);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-bd);
+            box-shadow: var(--shadow-sm);
+        }
+        .glass-dark {
+            background: var(--glass-dark);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid rgba(255,255,255,0.5);
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* ════════════════════════════
+           HEADER
+        ════════════════════════════ */
+        .header {
+            display: flex; align-items: center;
+            justify-content: space-between; gap: 12px;
+            flex-shrink: 0;
+        }
+        .header-brand { display: flex; align-items: center; gap: 10px; }
+        .header-logo {
+            width: 36px; height: 36px; border-radius: 10px;
+            object-fit: cover;
+            box-shadow: var(--shadow-sm);
+        }
+        .header-name { line-height: 1.15; }
+        .header-name .title {
+            font-size: 1.05em; font-weight: 700;
+            color: var(--t1); letter-spacing: -0.02em;
+        }
+        .header-name .title .chiclana { color: var(--teal); }
+        .header-name small {
+            font-size: 0.58em; color: var(--t3);
+            font-weight: 400; display: block;
+        }
+        .header-right { display: flex; align-items: center; gap: 8px; }
+        .header-time {
+            font-family: var(--mono); font-size: 0.78em;
+            color: var(--t2); font-weight: 500; letter-spacing: -0.01em;
+        }
+        .btn-hdr {
+            background: var(--glass);
+            backdrop-filter: var(--blur-sm);
+            -webkit-backdrop-filter: var(--blur-sm);
+            border: 1px solid var(--glass-bd);
+            box-shadow: var(--shadow-sm);
+            color: var(--t2); padding: 6px 13px; border-radius: 20px;
+            cursor: pointer; font-family: var(--font);
+            font-size: 0.76em; font-weight: 600;
+            transition: all 0.18s; white-space: nowrap;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .btn-hdr:hover {
+            background: rgba(255,255,255,0.75);
+            color: var(--teal); box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+        .btn-hdr:active { transform: scale(0.97); }
+
+        /* ════════════════════════════
+           SENSORES — protagonistas
+        ════════════════════════════ */
+        .sensores {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px; flex-shrink: 0;
+        }
+        @media (min-width: 480px)  { .sensores { grid-template-columns: repeat(4, 1fr); } }
+        @media (min-width: 1024px) { .sensores { grid-template-columns: repeat(8, 1fr); } }
+
+        .sensor-card {
+            background: var(--glass);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-bd);
+            box-shadow: var(--shadow-sm);
+            border-radius: 18px;
+            padding: 14px 14px 12px;
+            display: flex; flex-direction: column; gap: 5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .sensor-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .sensor-card[data-graf] { cursor: pointer; }
+        /* 11-dic-2026: ventana de gráficas y rosa de los vientos */
+        .graf-modal { max-width: 760px; padding: 16px; gap: 10px; }
+        .graf-botones { display: flex; gap: 6px; flex-wrap: wrap; }
+        .graf-botones button { border: 1px solid var(--glass-bd); background: var(--glass); border-radius: 14px; padding: 4px 11px; font: inherit; font-size: .75em; cursor: pointer; color: var(--t2); }
+        .graf-botones button.on { background: var(--teal); color: #fff; border-color: var(--teal); }
+        .graf-svg { width: 100%; height: auto; touch-action: none; }
+        .graf-info { font-family: var(--mono); font-size: .72em; color: var(--t2); min-height: 1.2em; }
+        .rosa-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; }
+        .sensor-card.main {
+            background: rgba(255,255,255,0.70);
+            border-color: rgba(255,255,255,0.85);
+        }
+
+        .sensor-top { display: flex; align-items: flex-start; justify-content: space-between; }
+        .sensor-icon { font-size: 1.1em; line-height: 1; }
+
+        .sensor-trend { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+        .trend-arrow { font-size: 0.95em; font-weight: 700; line-height: 1; transition: color 0.3s; }
+        .trend-arrow.up     { color: var(--up); }
+        .trend-arrow.down   { color: var(--down); }
+        .trend-arrow.stable { color: var(--stable); }
+        .trend-delta { font-family: var(--mono); font-size: 0.58em; font-weight: 600; line-height: 1.2; }
+        .trend-delta.up     { color: var(--up); }
+        .trend-delta.down   { color: var(--down); }
+        .trend-delta.stable { color: var(--stable); }
+        .trend-ref { font-size: 0.5em; color: var(--t3); font-weight: 500; }
+
+        .sensor-label {
+            font-size: 0.62em; font-weight: 600;
+            letter-spacing: 0.02em; text-transform: uppercase;
+            color: var(--t2);
+        }
+        .sensor-value {
+            font-family: var(--mono);
+            font-size: 1.5em; font-weight: 500;
+            letter-spacing: -0.02em; line-height: 1.1;
+            color: var(--t1);
+        }
+        .sensor-value.c-temp { color: var(--orange); }
+        .sensor-value.c-rain { color: var(--rain-c); }
+        .sensor-value.c-wind { color: var(--green); }
+        .sensor-value.c-pres { color: var(--purple); }
+        .sensor-sub {
+            font-size: 0.68em; color: rgba(0,0,0,0.62);
+            font-family: var(--mono); font-weight: 600;
+        }
+        .sensor-ext { font-size: 0.6em; color: rgba(0,0,0,0.55); }
+        .sensor-sub .wind-type {
+            display: inline-block;
+            background: rgba(28,128,64,0.1);
+            color: var(--green);
+            border-radius: 6px;
+            padding: 0px 5px;
+            font-size: 0.9em;
+            font-weight: 700;
+            margin-left: 3px;
+            letter-spacing: 0.01em;
+        }
+        /* ════════════════════════════
+           AIRE Y POLEN
+        ════════════════════════════ */
+        .aire-section {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px; flex-shrink: 0;
+        }
+        @media (min-width: 600px) { .aire-section {
+            flex-shrink: 0; grid-template-columns: 1fr 1fr 1fr; } }
+        .aire-card {
+            background: var(--glass);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-bd);
+            box-shadow: var(--shadow-sm);
+            border-radius: 16px;
+            padding: 9px 11px 7px;
+            display: flex; flex-direction: column; gap: 4px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .aire-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .aire-top { display: flex; align-items: center; justify-content: space-between; }
+        .aire-icon { font-size: 1.1em; }
+        .aire-badge {
+            font-size: 0.55em; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.05em; padding: 2px 7px; border-radius: 6px;
+        }
+        .aire-badge.buena { background: rgba(28,128,64,0.12); color: var(--green); }
+        .aire-badge.moderada { background: rgba(201,96,0,0.12); color: var(--orange); }
+        .aire-badge.mala { background: rgba(192,57,43,0.12); color: var(--red); }
+        .aire-badge.baja { background: rgba(0,150,160,0.1); color: var(--teal); }
+        .aire-badge.media { background: rgba(201,96,0,0.12); color: var(--orange); }
+        .aire-badge.alta { background: rgba(192,57,43,0.12); color: var(--red); }
+        .aire-label {
+            font-size: 0.6em; font-weight: 600;
+            letter-spacing: 0.02em; text-transform: uppercase;
+            color: var(--t2);
+        }
+        .aire-value {
+            font-family: var(--mono);
+            font-size: 1.1em; font-weight: 500;
+            letter-spacing: -0.02em; line-height: 1.1;
+            color: var(--t1);
+        }
+        .aire-sub {
+            font-size: 0.62em; color: rgba(0,0,0,0.5);
+            font-family: var(--mono); font-weight: 500;
+        }
+        .aire-titulo {
+            font-size: 0.68em; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--t2); display: flex; align-items: center; gap: 8px;
+            margin-top: 4px;
+        }
+        .aire-titulo i { color: var(--teal); opacity: 0.8; }
+        .aire-titulo::after {
+            content: ""; flex: 1; height: 1px;
+            background: rgba(0,0,0,0.08);
+        }
+
+        /* ════════════════════════════
+           CHAT
+        ════════════════════════════ */
+        #chat-window {
+            background: var(--glass);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-bd);
+            box-shadow: var(--shadow-md);
+            border-radius: 20px;
+            display: flex; flex-direction: column;
+            overflow: hidden; height: 320px; flex-shrink: 0;
+        }
+        #chat-header {
+            padding: 12px 16px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.5);
+            font-size: 0.78em; font-weight: 700; color: var(--teal);
+            letter-spacing: -0.01em; flex-shrink: 0;
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.3);
+        }
+        #chat-header img { width: 20px; height: 20px; border-radius: 6px; }
+
+        #chat-history {
+            flex: 1; min-height: 0; padding: 12px 14px;
+            overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+        }
+        #chat-history::-webkit-scrollbar { width: 3px; }
+        #chat-history::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 3px; }
+
+        .message {
+            padding: 9px 13px; border-radius: 14px;
+            max-width: 88%; font-size: 0.86em; line-height: 1.55;
+        }
+        .user-msg {
+            background: var(--teal); color: #fff;
+            align-self: flex-end; border-bottom-right-radius: 4px;
+            font-weight: 600; box-shadow: 0 2px 8px rgba(0,150,160,0.25);
+        }
+        .bot-msg {
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: var(--blur-sm);
+            -webkit-backdrop-filter: var(--blur-sm);
+            border: 1px solid rgba(255,255,255,0.8);
+            color: var(--t1); align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            box-shadow: var(--shadow-sm);
+        }
+        .debug-tag {
+            margin-top: 6px; padding: 4px 8px;
+            background: rgba(0,150,160,0.06);
+            border-left: 2px solid rgba(0,150,160,0.3);
+            font-family: var(--mono); font-size: 0.68em;
+            color: rgba(0,150,160,0.5);
+            word-break: break-all; border-radius: 0 4px 4px 0;
+        }
+        .debug-tag.futuro {
+            background: rgba(0,113,227,0.06);
+            border-left-color: rgba(0,113,227,0.3);
+            color: rgba(0,113,227,0.5);
+        }
+
+        .input-area {
+            display: flex; padding: 8px 10px;
+            border-top: 1px solid rgba(255,255,255,0.5);
+            gap: 8px; flex-shrink: 0;
+            background: rgba(255,255,255,0.2);
+        }
+        .input-area input {
+            flex: 1; background: rgba(255,255,255,0.7);
+            border: 1px solid rgba(255,255,255,0.9);
+            border-radius: 20px; padding: 9px 15px; color: var(--t1);
+            font-family: var(--font); font-size: 0.86em;
+            outline: none; transition: all 0.2s; min-width: 0;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .input-area input:focus {
+            background: rgba(255,255,255,0.9);
+            border-color: var(--teal);
+            box-shadow: 0 0 0 3px rgba(0,150,160,0.12), inset 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .input-area input::placeholder { color: var(--t3); }
+        .send-btn {
+            background: var(--teal); border: none;
+            width: 38px; height: 38px; border-radius: 50%;
+            color: #fff; cursor: pointer; font-size: 0.82em;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; box-shadow: 0 2px 10px rgba(0,150,160,0.35);
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .send-btn:hover { opacity: 0.88; transform: scale(1.06); }
+        .send-btn:active { transform: scale(0.94); }
+
+        .mic-btn {
+            background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9);
+            width: 38px; height: 38px; border-radius: 50%;
+            color: var(--t2); cursor: pointer; font-size: 0.86em;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .mic-btn:hover { background: rgba(255,255,255,0.9); color: var(--teal); }
+        .mic-btn.escuchando {
+            background: #fee2e2; border-color: var(--red); color: var(--red);
+            animation: pulso-mic 1s infinite;
+        }
+        @keyframes pulso-mic {
+            0%,100% { box-shadow: 0 0 0 0 rgba(192,57,43,0.4); }
+            50%      { box-shadow: 0 0 0 8px rgba(192,57,43,0); }
+        }
+        .mic-btn.no-soportado { opacity: 0.3; cursor: not-allowed; }
+        .voz-btn {
+            margin-left: auto; background: transparent; border: none;
+            color: var(--t3); cursor: pointer; font-size: 1em; padding: 2px 4px;
+            border-radius: 6px; transition: color 0.15s; line-height: 1;
+        }
+        .voz-btn:hover { color: var(--t1); }
+        .voz-btn.silenciado { color: var(--red); }
+        .msg-escuchando {
+            display: flex; align-items: center; gap: 6px;
+            color: var(--red); font-size: 0.82em; font-style: italic; padding: 4px 8px;
+        }
+        .msg-escuchando span {
+            display: inline-block; width: 6px; height: 6px;
+            background: var(--red); border-radius: 50%;
+            animation: blink-dot 0.7s infinite alternate;
+        }
+        .msg-escuchando span:nth-child(2) { animation-delay: 0.2s; }
+        .msg-escuchando span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink-dot { from { opacity: 0.3; } to { opacity: 1; } }
+
+        .chat-quota {
+            padding: 3px 14px 5px;
+            display: flex; align-items: center; gap: 6px;
+            font-size: 0.62em; color: var(--t3);
+            font-family: var(--mono);
+        }
+        .quota-bar-wrap {
+            flex: 1; height: 2px; background: rgba(0,0,0,0.08);
+            border-radius: 2px; overflow: hidden;
+        }
+        .quota-bar {
+            height: 100%; border-radius: 2px;
+            background: var(--teal); transition: width 0.4s, background 0.4s;
+        }
+        .quota-bar.warn  { background: var(--orange); }
+        .quota-bar.danger{ background: var(--red); }
+
+        /* ════════════════════════════
+           PRONÓSTICOS
+        ════════════════════════════ */
+        .forecasts { display: flex; flex-direction: column; gap: 10px; }
+
+        .pron-titulo {
+            font-size: 0.68em; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--t2); display: flex; align-items: center; gap: 8px;
+        }
+        .pron-titulo i { color: var(--teal); opacity: 0.8; }
+        .pron-titulo::after {
+            content: ""; flex: 1; height: 1px;
+            background: rgba(0,0,0,0.08);
+        }
+
+        /* 7 días */
+        .pron7-scroll { display: flex; gap: 6px; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; padding-bottom: 3px; }
+        .pron7-scroll::-webkit-scrollbar { display: none; }
+
+        .pron7-card {
+            background: var(--glass);
+            backdrop-filter: var(--blur-sm);
+            -webkit-backdrop-filter: var(--blur-sm);
+            border: 1px solid var(--glass-bd);
+            box-shadow: var(--shadow-sm);
+            border-radius: 14px; padding: 10px 10px 8px;
+            min-width: 78px; flex-shrink: 0;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            cursor: pointer;
+            transition: transform 0.18s, box-shadow 0.18s, background 0.18s;
+            user-select: none;
+        }
+        .pron7-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); background: rgba(255,255,255,0.72); }
+        .pron7-card:active { transform: scale(0.96); }
+        .pron7-card.hoy {
+            background: rgba(255,255,255,0.72);
+            border-color: rgba(0,150,160,0.35);
+            box-shadow: 0 0 0 2px rgba(0,150,160,0.15), var(--shadow-sm);
+        }
+        .pron7-dia   { font-size: 0.6em; font-weight: 700; color: var(--t2); text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
+        .pron7-icono { font-size: 1.4em; line-height: 1; }
+        .pron7-temps { display: flex; gap: 6px; }
+        .pron7-max   { font-family: var(--mono); font-size: 0.78em; color: var(--orange); font-weight: 600; }
+        .pron7-min   { font-family: var(--mono); font-size: 0.78em; color: var(--rain-c); font-weight: 500; }
+        .pron7-dato  { font-size: 0.6em; display: flex; align-items: center; gap: 2px; color: var(--t2); }
+        .pron7-dato.lluvia { color: var(--rain-c); }
+        .pron7-dato.viento { color: var(--green); }
+
+        /* 15 días */
+        .pron15-wrap {
+            background: var(--glass);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-bd);
+            box-shadow: var(--shadow-sm);
+            border-radius: 16px; overflow: auto; flex-shrink: 0;
+        }
+        .pron15-wrap table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.7em; }
+        .pron15-wrap th {
+            padding: 9px 10px; text-align: left;
+            background: rgba(255,255,255,0.4);
+            color: var(--t2); font-size: 0.78em;
+            letter-spacing: 0.05em; text-transform: uppercase;
+            border-bottom: 1px solid rgba(0,0,0,0.07);
+            position: sticky; top: 0; z-index: 1;
+            font-family: var(--font); font-weight: 700;
+        }
+        .pron15-wrap td { padding: 6px 10px; border-bottom: 1px solid rgba(0,0,0,0.05); white-space: nowrap; }
+        .pron15-wrap tr:last-child td { border-bottom: none; }
+        .pron15-wrap tbody tr { cursor: pointer; transition: background 0.12s; }
+        .pron15-wrap tbody tr:hover td { background: rgba(255,255,255,0.4); }
+        .pron15-wrap tr.hoy-row td { background: rgba(0,150,160,0.07); }
+        .td-fecha  { color: var(--t2); font-family: var(--font); font-weight: 500; font-size: 0.9em; }
+        .td-max    { color: var(--orange); font-weight: 600; }
+        .td-min    { color: var(--rain-c); font-weight: 500; }
+        .td-lluvia { color: var(--rain-c); }
+        .td-viento { color: var(--green); }
+        .td-estado { color: var(--t2); max-width: 110px; overflow: hidden; text-overflow: ellipsis; font-family: var(--font); }
+        .pron-loading { color: var(--t3); font-size: 0.8em; padding: 16px; text-align: center; font-family: var(--font); }
+
+        /* ════ ESCRITORIO 1024px ════ */
+        @media (min-width: 1024px) {
+            html, body { height: 100%; overflow: hidden; }
+            .app {
+                height: 100dvh; overflow: hidden;
+                display: grid;
+                grid-template-columns: 1fr 380px;
+                grid-template-rows: auto auto auto 1fr;
+                grid-template-areas:
+                    "header    header"
+                    "sensores  sensores"
+                    "alertas   alertas"
+                    "chat      sidebar";
+                gap: 12px; padding: 14px 18px;
+            }
+            .header   { grid-area: header; }
+            .sensores { grid-area: sensores; }
+            #alerta-bar { grid-area: alertas; }
+            #chat-window { grid-area: chat; height: 100%; }
+            .forecasts { grid-area: sidebar; height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+            .aire-wrap { display: flex; flex-direction: column; gap: 6px; }
+            .forecasts .pron15-wrap { min-height: 200px; overflow-y: auto; }
+            .sensor-value { font-size: 1.7em; }
+            .aire-section { grid-template-columns: repeat(3, 1fr); }
+            .aire-card { padding: 7px 9px 5px; }
+            .aire-value { font-size: 0.95em; }
+            .aire-label { font-size: 0.52em; }
+            .aire-sub { font-size: 0.5em; }
+            .aire-titulo { font-size: 0.6em; }
+        }
+        @media (min-width: 1280px) { .app { grid-template-columns: 1fr 430px; } }
+        @media (min-width: 1600px) { .app { grid-template-columns: 1fr 510px; } }
+
+        /* ════ MODAL DETALLE DÍA ════ */
+        .dia-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(100,140,160,0.35);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 200; align-items: flex-end; justify-content: center;
+        }
+        .dia-overlay.open { display: flex; }
+        .dia-modal {
+            background: rgba(245,252,255,0.82);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(255,255,255,0.85);
+            box-shadow: var(--shadow-lg);
+            border-radius: 24px 24px 0 0;
+            width: 100%; max-width: 680px;
+            max-height: 88dvh;
+            display: flex; flex-direction: column;
+            animation: slideUp 0.32s cubic-bezier(0.34,1.1,0.64,1);
+        }
+        @media (min-width: 700px) {
+            .dia-overlay { align-items: center; padding: 24px; }
+            .dia-modal { border-radius: 24px; max-height: 82dvh; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(60px); opacity: 0; }
+            to   { transform: translateY(0);    opacity: 1; }
+        }
+        .dia-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 20px 20px 14px; flex-shrink: 0;
+            border-bottom: 1px solid rgba(0,0,0,0.07);
+        }
+        .dia-titulo { display: flex; align-items: center; gap: 13px; }
+        .dia-titulo .icono { font-size: 2.2em; line-height: 1; }
+        .dia-titulo h2 { font-size: 1.05em; font-weight: 700; color: var(--t1); letter-spacing: -0.02em; }
+        .dia-titulo .subtitulo { font-size: 0.72em; color: var(--t2); font-weight: 400; margin-top: 1px; }
+        .dia-btn-cerrar {
+            background: rgba(0,0,0,0.07); border: none;
+            color: var(--t2); width: 30px; height: 30px;
+            border-radius: 50%; cursor: pointer; font-size: 0.85em;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.15s; font-weight: 600;
+        }
+        .dia-btn-cerrar:hover { background: rgba(0,0,0,0.14); color: var(--t1); }
+
+        .dia-resumen {
+            display: flex; gap: 8px; flex-wrap: wrap;
+            padding: 14px 20px; border-bottom: 1px solid rgba(0,0,0,0.07);
+            flex-shrink: 0;
+        }
+        .dia-stat {
+            display: flex; flex-direction: column; align-items: center; gap: 2px;
+            background: rgba(255,255,255,0.6); border-radius: 12px;
+            padding: 8px 12px; min-width: 56px; flex: 1;
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+        .dia-stat .val { font-family: var(--mono); font-size: 0.95em; font-weight: 600; color: var(--t1); }
+        .dia-stat .lbl { font-size: 0.55em; color: var(--t3); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+
+        .dia-tabla-wrap { flex: 1; overflow-y: auto; }
+        .dia-tabla-wrap::-webkit-scrollbar { width: 3px; }
+        .dia-tabla-wrap::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 3px; }
+        .dia-tabla { width: 100%; border-collapse: collapse; }
+        .dia-tabla thead th {
+            position: sticky; top: 0; z-index: 1;
+            padding: 8px 12px; background: rgba(245,252,255,0.9);
+            color: var(--t2); font-size: 0.65em; letter-spacing: 0.06em;
+            text-transform: uppercase; border-bottom: 1px solid rgba(0,0,0,0.07);
+            text-align: left; font-family: var(--font); font-weight: 700;
+            backdrop-filter: var(--blur-sm);
+            -webkit-backdrop-filter: var(--blur-sm);
+        }
+        .dia-tabla tbody tr { transition: background 0.1s; }
+        .dia-tabla tbody tr:hover td { background: rgba(255,255,255,0.5); }
+        .dia-tabla tbody tr.hora-actual td { background: rgba(0,150,160,0.08); }
+        .dia-tabla td { padding: 8px 12px; border-bottom: 1px solid rgba(0,0,0,0.05); white-space: nowrap; font-family: var(--mono); font-size: 0.78em; }
+        .dia-tabla tr:last-child td { border-bottom: none; }
+        .td-hora   { color: var(--teal); font-weight: 600; }
+        .td-icono  { font-size: 1.1em; }
+        .td-dtemp  { color: var(--orange); font-weight: 600; }
+        .td-drain  { color: var(--rain-c); }
+        .td-dviento{ color: var(--green); }
+        .td-dsolar { color: var(--orange); opacity: 0.6; }
+        .td-dhum   { color: var(--t2); }
+        .rain-bar-wrap { display: flex; align-items: center; gap: 5px; }
+        .rain-bar { height: 4px; border-radius: 2px; background: var(--rain-c); opacity: 0.55; min-width: 2px; }
+
+        /* ════ MODAL FEEDBACK ════ */
+        .fb-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(100,140,160,0.35);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 100; align-items: center; justify-content: center; padding: 20px;
+        }
+        .fb-overlay.open { display: flex; }
+        /* 11-dic-2026: radar de lluvia (RainViewer, últimas 2 h) en ventana emergente */
+        .radar-modal { max-width: 900px; padding: 14px; gap: 8px; }
+        .radar-modal iframe { width: 100%; height: min(70vh, 620px); border: 0; border-radius: 14px; background: #dde; }
+        .radar-cab { display: flex; justify-content: space-between; align-items: center; }
+        .radar-cab button { background: none; border: 0; font-size: 1.3em; cursor: pointer; color: var(--t2); }
+        .btn-hdr.radar-activo { color: var(--rain-c); border-color: var(--rain-c); animation: radarLatido 2s ease-in-out infinite; }
+        @keyframes radarLatido { 50% { box-shadow: 0 0 0 4px rgba(0,120,200,0.18); } }
+        .fb-modal {
+            background: rgba(245,252,255,0.88);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(255,255,255,0.9);
+            box-shadow: var(--shadow-lg);
+            border-radius: 22px; padding: 26px;
+            width: 100%; max-width: 420px;
+            display: flex; flex-direction: column; gap: 16px;
+            animation: slideUp 0.28s cubic-bezier(0.34,1.1,0.64,1);
+        }
+        .fb-modal h3 { font-size: 1em; font-weight: 700; color: var(--t1); letter-spacing: -0.02em; }
+        .fb-modal p  { font-size: 0.8em; color: var(--t2); line-height: 1.6; }
+        .fb-tipo { display: flex; gap: 6px; flex-wrap: wrap; }
+        .fb-tipo label {
+            display: flex; align-items: center; gap: 4px;
+            font-size: 0.76em; font-weight: 600; cursor: pointer;
+            padding: 6px 13px; border-radius: 20px;
+            border: 1.5px solid rgba(0,0,0,0.12);
+            color: var(--t2); transition: all 0.15s;
+            background: rgba(255,255,255,0.5);
+        }
+        .fb-tipo input[type=radio] { display: none; }
+        .fb-tipo label:has(input:checked) {
+            border-color: var(--teal); color: var(--teal);
+            background: rgba(0,150,160,0.08);
+        }
+        .fb-modal textarea {
+            width: 100%; background: rgba(255,255,255,0.7);
+            border: 1.5px solid rgba(0,0,0,0.1);
+            border-radius: 12px; padding: 11px 13px;
+            color: var(--t1); font-family: var(--font);
+            font-size: 0.86em; resize: none; height: 90px;
+            outline: none; transition: all 0.2s; line-height: 1.5;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .fb-modal textarea:focus {
+            border-color: var(--teal);
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 0 0 3px rgba(0,150,160,0.1);
+        }
+        .fb-modal textarea::placeholder { color: var(--t3); }
+        .fb-btns { display: flex; gap: 8px; justify-content: flex-end; }
+        .btn-cancelar {
+            background: rgba(0,0,0,0.06); border: none;
+            color: var(--t2); padding: 9px 18px; border-radius: 20px;
+            cursor: pointer; font-family: var(--font); font-size: 0.82em; font-weight: 600;
+            transition: background 0.15s;
+        }
+        .btn-cancelar:hover { background: rgba(0,0,0,0.1); }
+        .btn-enviar {
+            background: var(--teal); border: none; color: #fff;
+            padding: 9px 20px; border-radius: 20px; cursor: pointer;
+            font-family: var(--font); font-size: 0.82em; font-weight: 700;
+            box-shadow: 0 2px 10px rgba(0,150,160,0.3);
+            transition: opacity 0.15s, transform 0.15s;
+        }
+        .btn-enviar:hover { opacity: 0.88; transform: translateY(-1px); }
+        .btn-enviar:active { transform: scale(0.97); }
+        .btn-enviar:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .fb-ok { text-align: center; font-size: 0.86em; color: var(--green); font-weight: 700; display: none; }
+        .fb-ok.visible { display: block; }
+
+        /* ════════════════════════════
+           BARRA DE ALERTAS
+        ════════════════════════════ */
+        #alerta-bar {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 16px;
+            border-radius: 14px;
+            font-size: 0.82em;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            backdrop-filter: var(--blur-sm);
+            -webkit-backdrop-filter: var(--blur-sm);
+            border: 1.5px solid transparent;
+            box-shadow: var(--shadow-md);
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+        #alerta-bar.visible { display: flex; animation: alerta-in 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+        #alerta-bar::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+            background-size: 200% 100%;
+            animation: alerta-shimmer 3s infinite;
+        }
+        @keyframes alerta-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        #alerta-bar.info   { background: rgba(0,150,160,0.12);   border-color: rgba(0,150,160,0.35);  color: var(--teal); }
+        #alerta-bar.warn   { background: rgba(201,96,0,0.12);    border-color: rgba(201,96,0,0.4);    color: var(--orange); }
+        #alerta-bar.danger { background: rgba(192,57,43,0.12);   border-color: rgba(192,57,43,0.45);  color: var(--red); }
+        #alerta-bar.ok      { background: rgba(28,128,64,0.10);   border-color: rgba(28,128,64,0.35);  color: var(--green); }
+        #alerta-bar.curiosa { background: rgba(0,0,0,0.04);        border-color: rgba(0,0,0,0.10);      color: var(--t2); }
+        .alerta-icono { font-size: 1.2em; flex-shrink: 0; position: relative; z-index: 1; }
+        .alerta-texto { flex: 1; position: relative; z-index: 1; }
+        .alerta-puntos { display: flex; gap: 4px; align-items: center; position: relative; z-index: 1; }
+        .alerta-punto { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.3; transition: opacity 0.3s; cursor: pointer; }
+        .alerta-punto.activo { opacity: 1; }
+        @keyframes alerta-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    </style>
+</head>
+<body>
+<div class="app">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-brand">
+            <img src="/logo.png" alt="MeteoChiclana" class="header-logo">
+            <div class="header-name">
+                <div class="title">Meteo<span class="chiclana">Chiclana</span></div>
+                <small>v10.82.2 &middot; Estación Davis</small>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="header-time" id="reloj">--:--:--</div>
+            <button class="btn-hdr" id="btn-radar" onclick="abrirRadar()" title="Radar de lluvia (últimas 2 h)">🌧️ Radar</button>
+            <button class="btn-hdr" onclick="abrirFeedback()">
+                <i class="fas fa-leaf"></i> Feedback
+            </button>
+        </div>
+    </div>
+
+    <!-- BARRA DE ALERTAS -->
+    <div id="alerta-bar">
+        <span class="alerta-icono" id="alerta-icono">⚠️</span>
+        <span class="alerta-texto" id="alerta-texto">—</span>
+        <div class="alerta-puntos" id="alerta-puntos"></div>
+    </div>
+
+    <!-- SENSORES -->
+    <div class="sensores">
+        <div class="sensor-card main" data-graf="temp" title="Toca para ver la gráfica">
+            <div class="sensor-top">
+                <div class="sensor-icon">🌡️</div>
+                <div class="sensor-trend">
+                    <div class="trend-arrow stable" id="trend-temp-arrow">→</div>
+                    <div class="trend-delta stable" id="trend-temp-delta"></div>
+                    <div class="trend-ref">1h</div>
+                </div>
+            </div>
+            <div class="sensor-label">Temperatura</div>
+            <div class="sensor-value c-temp" id="t_out">--</div>
+            <div class="sensor-sub">Sensación: <span id="sens">--</span></div>
+            <div class="sensor-sub sensor-ext" id="t_ext"></div>
+        </div>
+        <div class="sensor-card" data-graf="hum" title="Toca para ver la gráfica">
+            <div class="sensor-top">
+                <div class="sensor-icon">💧</div>
+                <div class="sensor-trend">
+                    <div class="trend-arrow stable" id="trend-hum-arrow">→</div>
+                    <div class="trend-delta stable" id="trend-hum-delta"></div>
+                    <div class="trend-ref">1h</div>
+                </div>
+            </div>
+            <div class="sensor-label">Humedad</div>
+            <div class="sensor-value c-rain" id="h_out">--%</div>
+            <div class="sensor-sub">Rocío: <span id="rocio">--</span></div>
+            <div class="sensor-sub">Int.: <span id="h_in">--</span>%</div>
+        </div>
+        <div class="sensor-card" data-graf="viento" title="Toca para ver la gráfica">
+            <div class="sensor-top">
+                <div class="sensor-icon">🍃</div>
+                <div class="sensor-trend">
+                    <div class="trend-arrow stable" id="trend-viento-arrow">→</div>
+                    <div class="trend-delta stable" id="trend-viento-delta"></div>
+                    <div class="trend-ref">30m</div>
+                </div>
+            </div>
+            <div class="sensor-label">Viento medio</div>
+            <div class="sensor-value c-wind" id="v_vel">--</div>
+            <div class="sensor-sub" id="v_dir">--</div>
+        </div>
+        <div class="sensor-card" data-graf="racha" title="Toca para ver la gráfica">
+            <div class="sensor-top">
+                <div class="sensor-icon">💨</div>
+                <div class="sensor-trend" style="visibility:hidden"><div class="trend-arrow stable">→</div><div class="trend-ref">-</div></div>
+            </div>
+            <div class="sensor-label">Racha máx.</div>
+            <div class="sensor-value c-wind" id="v_racha">--</div>
+            <div class="sensor-sub sensor-ext" id="racha_ext"></div>
+        </div>
+        <div class="sensor-card" data-graf="lluvia" title="Toca para ver la gráfica">
+            <div class="sensor-top">
+                <div class="sensor-icon">🌧️</div>
+                <div class="sensor-trend" style="visibility:hidden"><div class="trend-arrow stable">→</div><div class="trend-ref">-</div></div>
+            </div>
+            <div class="sensor-label">Lluvia hoy</div>
+            <div class="sensor-value c-rain" id="rain">-- mm</div>
+            <div class="sensor-sub sensor-ext" id="rain_ext"></div>
+            <div class="sensor-sub sensor-ext" id="rain_hidro" title=""></div>
+        </div>
+        <div class="sensor-card" data-graf="presion" title="Toca para ver la gráfica">
+            <div class="sensor-top">
+                <div class="sensor-icon">🌬️</div>
+                <div class="sensor-trend">
+                    <div class="trend-arrow stable" id="trend-pres-arrow">→</div>
+                    <div class="trend-delta stable" id="trend-pres-delta"></div>
+                    <div class="trend-ref">3h</div>
+                </div>
+            </div>
+            <div class="sensor-label">Presión</div>
+            <div class="sensor-value c-pres" id="pres">-- hPa</div>
+        </div>
+        <div class="sensor-card" data-graf="solar" title="Toca para ver la gráfica">
+            <div class="sensor-top">
+                <div class="sensor-icon">☀️</div>
+                <div class="sensor-trend">
+                    <div class="trend-arrow stable" id="trend-solar-arrow">→</div>
+                    <div class="trend-delta stable" id="trend-solar-delta"></div>
+                    <div class="trend-ref">1h</div>
+                </div>
+            </div>
+            <div class="sensor-label">Radiación</div>
+            <div class="sensor-value" id="sol">--</div>
+        </div>
+        <div class="sensor-card">
+            <div class="sensor-top">
+                <div class="sensor-icon">🔆</div>
+                <div class="sensor-trend" style="visibility:hidden"><div class="trend-arrow stable">→</div><div class="trend-ref">-</div></div>
+            </div>
+            <div class="sensor-label">UV / T. Int.</div>
+            <div class="sensor-value" id="uv">--</div>
+            <div class="sensor-sub" id="t_in">--</div>
+        </div>
+    </div>
+
+
+    <!-- CHAT -->
+    <div id="chat-window">
+        <div id="chat-header">
+            <img src="/logo.png" alt="">
+            ⚡ Oráculo de Chiclana
+            <button class="voz-btn silenciado" id="btn-voz" onclick="toggleVoz()" title="Activar voz">🔇</button>
+        </div>
+        <div id="chat-history">
+            <div class="message bot-msg">¡Hola! Pregúntame por el tiempo actual, histórico o el pronóstico.</div>
+        </div>
+        <div class="input-area">
+            <button class="mic-btn" id="btn-mic" onclick="toggleMic()" title="Hablar con el Oráculo"><i class="fas fa-microphone"></i></button>
+            <input type="text" id="userInput"
+                placeholder="¿Lloverá mañana? ¿Qué pasó ayer?..."
+                onkeypress="if(event.key==='Enter') enviarMensaje()">
+            <button class="send-btn" onclick="enviarMensaje()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+        <div class="chat-quota" id="chat-quota">
+            <span id="quota-texto">— consultas disponibles</span>
+            <div class="quota-bar-wrap"><div class="quota-bar" id="quota-bar" style="width:100%"></div></div>
+        </div>
+    </div>
+
+    <!-- PRONÓSTICOS -->
+    <div class="forecasts">
+    <div class="aire-wrap">
+    <!-- AIRE Y POLEN -->
+    <div class="aire-titulo"><i class="fas fa-lungs"></i> Calidad del Aire y Polen</div>
+    <div class="aire-section" id="aire-section">
+        <div class="aire-card">
+            <div class="aire-top">
+                <div class="aire-icon">🌬️</div>
+                <div class="aire-badge buena" id="aqi-badge">--</div>
+            </div>
+            <div class="aire-label">Calidad del Aire</div>
+            <div class="aire-value" id="aqi-val">--</div>
+            <div class="aire-sub" id="aqi-sub">Índice europeo</div>
+        </div>
+        <div class="aire-card">
+            <div class="aire-top">
+                <div class="aire-icon">🌾</div>
+                <div class="aire-badge baja" id="gram-badge">--</div>
+            </div>
+            <div class="aire-label">Gramíneas</div>
+            <div class="aire-value" id="gram-val">--</div>
+            <div class="aire-sub" id="gram-sub">granos/m³</div>
+        </div>
+        <div class="aire-card">
+            <div class="aire-top">
+                <div class="aire-icon">🫒</div>
+                <div class="aire-badge baja" id="olivo-badge">--</div>
+            </div>
+            <div class="aire-label">Olivo</div>
+            <div class="aire-value" id="olivo-val">--</div>
+            <div class="aire-sub" id="olivo-sub">granos/m³</div>
+        </div>
+        <div class="aire-card">
+            <div class="aire-top">
+                <div class="aire-icon">💨</div>
+            </div>
+            <div class="aire-label">PM 2.5</div>
+            <div class="aire-value" id="pm25-val">--</div>
+            <div class="aire-sub">µg/m³</div>
+        </div>
+        <div class="aire-card">
+            <div class="aire-top">
+                <div class="aire-icon">🌫️</div>
+            </div>
+            <div class="aire-label">PM 10</div>
+            <div class="aire-value" id="pm10-val">--</div>
+            <div class="aire-sub">µg/m³</div>
+        </div>
+        <div class="aire-card">
+            <div class="aire-top">
+                <div class="aire-icon">☀️</div>
+            </div>
+            <div class="aire-label">Ozono</div>
+            <div class="aire-value" id="o3-val">--</div>
+            <div class="aire-sub">µg/m³</div>
+        </div>
+    </div>
+    </div>
+    <!-- PLAYA (11-dic-2026) -->
+    <div class="aire-wrap" id="playa-wrap">
+    <div class="aire-titulo"><i class="fas fa-umbrella-beach"></i> Playa · La Barrosa</div>
+    <div class="aire-section">
+        <div class="aire-card">
+            <div class="aire-top"><div class="aire-icon">🏖️</div><div class="aire-badge baja" id="playa-badge">--</div></div>
+            <div class="aire-label">Estado</div>
+            <div class="aire-sub" id="playa-motivo" style="font-size:.6em;line-height:1.3">--</div>
+        </div>
+        <div class="aire-card">
+            <div class="aire-top"><div class="aire-icon">🌊</div></div>
+            <div class="aire-label">Olas</div>
+            <div class="aire-value" id="playa-ola">--</div>
+            <div class="aire-sub" id="playa-ola-sub">--</div>
+        </div>
+        <div class="aire-card">
+            <div class="aire-top"><div class="aire-icon">🌡️</div></div>
+            <div class="aire-label">Agua</div>
+            <div class="aire-value" id="playa-agua">--</div>
+            <div class="aire-sub" id="playa-viento">--</div>
+        </div>
+        <div class="aire-card" style="grid-column: 1 / -1">
+            <div class="aire-top"><div class="aire-icon">🌗</div></div>
+            <div class="aire-label">Mareas (aprox.)</div>
+            <div class="aire-sub" id="playa-mareas" style="font-size:.62em">--</div>
+        </div>
+    </div>
+    </div>
+        <div class="pron-titulo"><i class="fas fa-calendar-week"></i> Pronóstico 7 días</div>
+        <div class="pron7-scroll" id="pron7-container">
+            <div class="pron-loading"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
+        </div>
+        <div class="pron-titulo"><i class="fas fa-calendar-days"></i> Pronóstico 15 días</div>
+        <div class="pron15-wrap" id="pron15-container">
+            <div class="pron-loading"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL DETALLE DÍA -->
+<div class="dia-overlay" id="dia-overlay" onclick="if(event.target===this)cerrarDia()">
+    <div class="dia-modal">
+        <div class="dia-header">
+            <div class="dia-titulo">
+                <div class="icono" id="dia-icono">☀️</div>
+                <div>
+                    <h2 id="dia-titulo-text">--</h2>
+                    <div class="subtitulo" id="dia-subtitulo">Pronóstico hora a hora</div>
+                </div>
+            </div>
+            <button class="dia-btn-cerrar" onclick="cerrarDia()">✕</button>
+        </div>
+        <div class="dia-resumen" id="dia-resumen"></div>
+        <div class="dia-tabla-wrap">
+            <table class="dia-tabla">
+                <thead><tr>
+                    <th>Hora</th><th></th><th>Temp</th><th>Hum.</th>
+                    <th>Lluvia</th><th>Viento</th><th>Rad.</th>
+                </tr></thead>
+                <tbody id="dia-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL FEEDBACK -->
+<div class="fb-overlay" id="graf-overlay" onclick="if(event.target===this)cerrarGrafica()">
+    <div class="fb-modal graf-modal">
+        <div class="radar-cab"><h3 id="graf-titulo">Gráfica</h3><button onclick="cerrarGrafica()" aria-label="Cerrar">✕</button></div>
+        <div class="graf-botones" id="graf-botones"></div>
+        <div class="graf-info" id="graf-info"></div>
+        <div id="graf-cuerpo"></div>
+        <p style="font-size:.68em" id="graf-pie"></p>
+    </div>
+</div>
+<div class="fb-overlay" id="radar-overlay" onclick="if(event.target===this)cerrarRadar()">
+    <div class="fb-modal radar-modal">
+        <div class="radar-cab"><h3>🌧️ Radar de lluvia · Golfo de Cádiz</h3><button onclick="cerrarRadar()" aria-label="Cerrar">✕</button></div>
+        <iframe id="radar-frame" title="Radar de lluvia" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        <p style="font-size:.7em">Últimas 2 horas, imágenes cada 10 min. Fuente: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a>.</p>
+    </div>
+</div>
+<div class="fb-overlay" id="fb-overlay" onclick="if(event.target===this)cerrarFeedback()">
+    <div class="fb-modal">
+        <h3>💬 Enviar Feedback</h3>
+        <p>¿Has encontrado algún fallo o tienes una sugerencia? Tu opinión llega directamente a Jose.</p>
+        <div class="fb-tipo">
+            <label><input type="radio" name="tipo" value="Fallo" checked><span>🐛 Fallo</span></label>
+            <label><input type="radio" name="tipo" value="Sugerencia"><span>💡 Sugerencia</span></label>
+            <label><input type="radio" name="tipo" value="Consulta"><span>❓ Consulta</span></label>
+            <label><input type="radio" name="tipo" value="Otro"><span>📝 Otro</span></label>
+        </div>
+        <textarea id="fb-texto" placeholder="Describe el fallo o tu sugerencia..."></textarea>
+        <div class="fb-ok" id="fb-ok">✅ ¡Enviado! Gracias por tu feedback.</div>
+        <div class="fb-btns">
+            <button class="btn-cancelar" onclick="cerrarFeedback()">Cancelar</button>
+            <button class="btn-enviar" id="btn-enviar" onclick="enviarFeedback()"><i class="fas fa-paper-plane"></i> Enviar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DATOS PRONÓSTICO (global para el modal)
+    let pronData = null;
+    const DEBUG_VISIBLE = false; // Cambiar a true para reactivar debug
+
+    // MODAL DETALLE DÍA
+    const DIAS_LARGO  = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+    const MESES_LARGO = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+    function abrirDia(fecha) {
+        if (!pronData) return;
+        const diario  = pronData.diario.find(d => d.fecha === fecha);
+        const horario = (pronData.horario || []).filter(h => h.fecha_hora && h.fecha_hora.startsWith(fecha));
+        if (!diario) return;
+        const fd    = new Date(fecha + "T12:00:00");
+        const esHoy = fd.toDateString() === new Date().toDateString();
+        document.getElementById("dia-icono").textContent       = wmoIcono(diario.estado);
+        document.getElementById("dia-titulo-text").textContent = (esHoy ? "Hoy · " : DIAS_LARGO[fd.getDay()] + " · ") + fd.getDate() + " de " + MESES_LARGO[fd.getMonth()];
+        document.getElementById("dia-subtitulo").textContent   = diario.estado + " · Pronóstico hora a hora";
+        const prob = diario.prob_lluvia ?? 0;
+        document.getElementById("dia-resumen").innerHTML = `
+            <div class="dia-stat"><span class="val" style="color:var(--orange)">${Math.round(diario.temp_max)}°C</span><span class="lbl">Máxima</span></div>
+            <div class="dia-stat"><span class="val" style="color:var(--rain-c)">${Math.round(diario.temp_min)}°C</span><span class="lbl">Mínima</span></div>
+            ${prob > 5 ? `<div class="dia-stat"><span class="val" style="color:var(--rain-c)">${prob}%</span><span class="lbl">Prob lluvia</span></div>` : ""}
+            ${diario.lluvia > 0.1 ? `<div class="dia-stat"><span class="val" style="color:var(--rain-c)">${diario.lluvia.toFixed(1)} mm</span><span class="lbl">Lluvia</span></div>` : ""}
+            <div class="dia-stat"><span class="val" style="color:var(--green)">${Math.round(diario.viento_max)} km/h</span><span class="lbl">Viento máx</span></div>
+            ${diario.amanecer ? `<div class="dia-stat"><span class="val" style="color:var(--orange)">${diario.amanecer}</span><span class="lbl">Amanecer</span></div>` : ""}
+            ${diario.anochecer ? `<div class="dia-stat"><span class="val" style="color:var(--t2)">${diario.anochecer}</span><span class="lbl">Anochecer</span></div>` : ""}`;
+        const ahoraH = new Date().getHours();
+        document.getElementById("dia-tbody").innerHTML = horario.length > 0
+            ? horario.map(h => {
+                const hora = new Date(h.fecha_hora).getHours();
+                const esAhora = esHoy && hora === ahoraH;
+                const p = h.prob_lluvia ?? 0;
+                return `<tr class="${esAhora?"hora-actual":""}">
+                    <td class="td-hora">${String(hora).padStart(2,"0")}:00${esAhora?' <small style="color:var(--teal);opacity:0.7">ahora</small>':''}</td>
+                    <td class="td-icono">${wmoIcono(h.estado||"")}</td>
+                    <td class="td-dtemp">${h.temp != null ? Math.round(h.temp)+"°C" : "--"}</td>
+                    <td class="td-dhum">${h.hum != null ? Math.round(h.hum)+"%" : "--"}</td>
+                    <td class="td-drain">${p > 0 ? `<div class="rain-bar-wrap"><div class="rain-bar" style="width:${p*0.55}px"></div><span>${p}%</span></div>` : '<span style="opacity:0.3">—</span>'}</td>
+                    <td class="td-dviento">${h.viento != null ? Math.round(h.viento)+" km/h" : "--"}</td>
+                    <td class="td-dsolar">${h.solar != null ? Math.round(h.solar)+" W" : "--"}</td>
+                </tr>`;
+            }).join("")
+            : `<tr><td colspan="7" style="text-align:center;color:var(--t3);padding:24px;font-size:0.85em">Sin datos horarios</td></tr>`;
+        document.getElementById("dia-overlay").classList.add("open");
+        setTimeout(() => { const a = document.querySelector(".hora-actual"); if(a) a.scrollIntoView({block:"center",behavior:"smooth"}); }, 120);
+    }
+    function cerrarDia() { document.getElementById("dia-overlay").classList.remove("open"); }
+
+    // RELOJ
+    function actualizarReloj() {
+        document.getElementById("reloj").textContent =
+            new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    }
+    setInterval(actualizarReloj, 1000); actualizarReloj();
+
+    // TENDENCIAS
+    function aplicarTendencia(sensor, datos) {
+        const arrow = document.getElementById(`trend-${sensor}-arrow`);
+        const delta = document.getElementById(`trend-${sensor}-delta`);
+        if (!arrow || !datos) return;
+        const iconos = {up:"↑", down:"↓", stable:"→"};
+        arrow.textContent = iconos[datos.t] || "→";
+        arrow.className = `trend-arrow ${datos.t}`;
+        if (delta && datos.delta !== null) {
+            delta.textContent = (datos.delta > 0 ? "+" : "") + datos.delta;
+            delta.className = `trend-delta ${datos.t}`;
+        }
+    }
+    async function cargarTendencias() {
+        try {
+            const data = await (await fetch("/tendencias")).json();
+            if (data.error) return;
+            ["temp","hum","pres","viento","solar"].forEach(k => aplicarTendencia(k, data[k]));
+        } catch(e) {}
+    }
+
+    // TIPO DE VIENTO LOCAL (Chiclana de la Frontera / Bahía de Cádiz)
+    // Soporta nombres completos en español (Norte, Noreste...) y abreviaturas (N, NE, NW...)
+    function tipoViento(dir) {
+        if (!dir || dir === "--") return "";
+        const d = dir.trim().toLowerCase();
+
+        // Nombres completos que devuelve la Davis (8 puntos cardinales)
+        if (d === "norte")     return "Tramontana";
+        if (d === "noreste")   return "Gregal";
+        if (d === "este")      return "Levante";
+        if (d === "sureste")   return "Solano";
+        if (d === "sur")       return "Mediodía";
+        if (d === "suroeste")  return "Vendaval";
+        if (d === "oeste")     return "Poniente";
+        if (d === "noroeste")  return "Garbi";
+
+        // Abreviaturas (por si cambia el formato)
+        const mapa = {
+            "n":"Tramontana","nne":"Tramontana","nno":"Tramontana","nnw":"Tramontana",
+            "ne":"Gregal",
+            "ene":"Levante","e":"Levante","ese":"Levante",
+            "se":"Solano","sse":"Lebeche",
+            "s":"Mediodía",
+            "sso":"Vendaval","ssw":"Vendaval","so":"Vendaval","sw":"Vendaval",
+            "oso":"Poniente","wsw":"Poniente","o":"Poniente","w":"Poniente",
+            "ono":"Poniente","wno":"Poniente","wnw":"Poniente",
+            "no":"Garbi","nw":"Garbi",
+        };
+        return mapa[d] || "";
+    }
+
+    // TIEMPO REAL — función movida al sistema de alertas abajo
+
+    // CHAT
+    async function enviarMensaje() {
+        const input = document.getElementById("userInput");
+        const texto = input.value.trim();
+        if (!texto) return;
+        const history = document.getElementById("chat-history");
+        // 11-dic-2026: escapar (antes la pregunta y la respuesta se pintaban como HTML)
+        const esc = (x) => String(x ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        history.innerHTML += `<div class="message user-msg">${esc(texto)}</div>`;
+        input.value = ""; history.scrollTop = history.scrollHeight;
+        const waitId = "w" + Date.now();
+        history.innerHTML += `<div class="message bot-msg" id="${waitId}"><i class="fas fa-spinner fa-spin"></i></div>`;
+        history.scrollTop = history.scrollHeight;
+        try {
+            const data = await (await fetch("/preguntar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pregunta:texto})})).json();
+            const esFuturo = data.debug?.includes("FUTURO");
+            const dbg = (DEBUG_VISIBLE && data.debug) ? `<div class="debug-tag ${esFuturo?"futuro":""}"><i class="fas fa-${esFuturo?"cloud-sun":"microchip"}"></i> ${esc(data.debug)}</div>` : "";
+            document.getElementById(waitId).outerHTML = `<div class="message bot-msg">${esc(data.respuesta)}${dbg}</div>`;
+            history.scrollTop = history.scrollHeight;
+            hablar(data.respuesta);
+            cargarQuota();
+        } catch(e) { document.getElementById(waitId).outerHTML = `<div class="message bot-msg">Error de conexión.</div>`; }
+    }
+    function pedirReporte() { document.getElementById("userInput").value="Redacta un parte narrativo: Ahora (Davis) vs Records de Hoy (DB)."; enviarMensaje(); }
+
+    // FEEDBACK
+    function abrirFeedback()  { document.getElementById("fb-overlay").classList.add("open"); }
+    function cerrarFeedback() {
+        document.getElementById("fb-overlay").classList.remove("open");
+        document.getElementById("fb-texto").value = "";
+        document.getElementById("fb-ok").classList.remove("visible");
+        const btn = document.getElementById("btn-enviar");
+        btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar';
+    }
+    async function enviarFeedback() {
+        const texto = document.getElementById("fb-texto").value.trim();
+        if (!texto) { document.getElementById("fb-texto").focus(); return; }
+        const tipo = document.querySelector('input[name="tipo"]:checked').value;
+        const btn = document.getElementById("btn-enviar");
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+        try {
+            const data = await (await fetch("/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo,mensaje:texto})})).json();
+            if (data.ok) { document.getElementById("fb-ok").classList.add("visible"); setTimeout(cerrarFeedback, 2500); }
+            else { btn.disabled=false; btn.innerHTML='<i class="fas fa-paper-plane"></i> Enviar'; alert("Error al enviar."); }
+        } catch(e) { btn.disabled=false; btn.innerHTML='<i class="fas fa-paper-plane"></i> Enviar'; }
+    }
+
+    // TECLA ESCAPE
+    document.addEventListener("keydown", e => { if(e.key==="Escape"){cerrarDia();cerrarFeedback();cerrarRadar();cerrarGrafica();} });
+
+    // ICONOS WMO
+    function wmoIcono(estado) {
+        if (!estado) return "🌡️";
+        const e = estado.toLowerCase();
+        if (e.includes("despejado") && !e.includes("mayor")) return "☀️";
+        if (e.includes("mayormente")) return "🌤️";
+        if (e.includes("parcialmente")) return "⛅";
+        if (e.includes("cubierto")) return "☁️";
+        if (e.includes("niebla")) return "🌫️";
+        if (e.includes("llovizna")) return "🌦️";
+        if (e.includes("chubasco")) return "🌩️";
+        if (e.includes("lluvia int")||e.includes("lluvia mod")) return "🌧️";
+        if (e.includes("lluvia")) return "🌦️";
+        if (e.includes("nieve")) return "❄️";
+        if (e.includes("tormenta")) return "⛈️";
+        return "🌡️";
+    }
+    const DIAS  = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+    const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+    // PRONÓSTICO
+    async function cargarPronostico() {
+        try {
+            const p = await (await fetch("/pronostico")).json();
+            if (p.error || !p.diario) throw new Error();
+            pronData = p;
+            const hoy = new Date().toDateString();
+            document.getElementById("pron7-container").innerHTML = p.diario.slice(0,7).map(d => {
+                const fd = new Date(d.fecha+"T12:00:00"), esHoy = fd.toDateString()===hoy;
+                const prob = d.prob_lluvia??0, lluvia = d.lluvia>0.1?d.lluvia.toFixed(1)+"mm":"";
+                return `<div class="pron7-card ${esHoy?"hoy":""}" onclick="abrirDia('${d.fecha}')" title="Ver detalle">
+                    <div class="pron7-dia">${esHoy?"HOY":DIAS[fd.getDay()]} ${fd.getDate()} ${MESES[fd.getMonth()]}</div>
+                    <div class="pron7-icono">${wmoIcono(d.estado)}</div>
+                    <div class="pron7-temps"><span class="pron7-max">${Math.round(d.temp_max)}°</span><span class="pron7-min">${Math.round(d.temp_min)}°</span></div>
+                    ${prob>5?`<div class="pron7-dato lluvia"><i class="fas fa-tint"></i>${prob}%${lluvia?" "+lluvia:""}</div>`:"<div style='height:12px'></div>"}
+                    <div class="pron7-dato viento"><i class="fas fa-wind"></i>${Math.round(d.viento_max)} km/h</div>
+                </div>`;
+            }).join("");
+            document.getElementById("pron15-container").innerHTML = `<table>
+                <thead><tr><th>Día</th><th></th><th>Máx</th><th>Mín</th><th>Prob</th><th>Lluvia</th><th>Viento</th><th>Estado</th></tr></thead>
+                <tbody>${p.diario.map(d => {
+                    const fd=new Date(d.fecha+"T12:00:00"),esHoy=fd.toDateString()===hoy;
+                    const prob=d.prob_lluvia??0,lluvia=d.lluvia>0.1?d.lluvia.toFixed(1)+"mm":"-";
+                    return `<tr class="${esHoy?"hoy-row":""}" onclick="abrirDia('${d.fecha}')" title="Ver detalle">
+                        <td class="td-fecha">${esHoy?`<b style="color:var(--teal)">Hoy</b>`:DIAS[fd.getDay()]} ${fd.getDate()} ${MESES[fd.getMonth()]}</td>
+                        <td>${wmoIcono(d.estado)}</td>
+                        <td class="td-max">${Math.round(d.temp_max)}°</td>
+                        <td class="td-min">${Math.round(d.temp_min)}°</td>
+                        <td class="td-lluvia">${prob>5?prob+"%":"-"}</td>
+                        <td class="td-lluvia">${lluvia}</td>
+                        <td class="td-viento">${Math.round(d.viento_max)} km/h</td>
+                        <td class="td-estado">${d.estado}</td>
+                    </tr>`;
+                }).join("")}</tbody></table>`;
+        } catch(e) {
+            const err=`<div class="pron-loading">Sin conexión al pronóstico</div>`;
+            document.getElementById("pron7-container").innerHTML=err;
+            document.getElementById("pron15-container").innerHTML=err;
+        }
+    }
+
+    // QUOTA — indicador de consultas restantes
+    async function cargarQuota() {
+        try {
+            const d = await (await fetch('/stats-oraculo')).json();
+            const pct = Math.round((d.restantes_ip / d.limite_ip) * 100);
+            const bar = document.getElementById('quota-bar');
+            const txt = document.getElementById('quota-texto');
+            txt.textContent = d.restantes_ip + ' consultas disponibles hoy';
+            bar.style.width = pct + '%';
+            bar.className = 'quota-bar' + (pct <= 20 ? ' danger' : pct <= 50 ? ' warn' : '');
+            // Ocultar si quedan muchas (>80%) para no distraer
+            document.getElementById('chat-quota').style.opacity = pct > 80 ? '0.4' : '1';
+        } catch(e) {}
+    }
+
+    // ═══════════════════════════════════════════════
+    // SISTEMA DE ALERTAS METEOROLÓGICAS
+    // ═══════════════════════════════════════════════
+    let alertaActual = 0;
+    let alertasActivas = [];
+    let alertaTimer = null;
+
+    function evaluarAlertas(d, pron, extra) {
+        const alertas = [];
+
+        // Datos actuales Davis
+        const temp     = parseFloat(d.temp);   // 11-dic-2026: sin dato ('--') = NaN, no 0 °C (daba «Frío extremo: 0°C»)
+        const racha    = parseFloat(d.v_racha) || 0;
+        const lluvia   = parseFloat(d.lluvia) || 0;
+        const pres     = parseFloat(d.pres) || 0;
+
+        // Datos extra del endpoint /alertas-data
+        const lluviaH       = extra ? (parseFloat(extra.lluvia_hora) || 0) : 0;
+        const tendPres      = extra ? (parseFloat(extra.tend_pres) || 0) : 0;
+        const diasCalor     = extra ? (parseInt(extra.dias_calor) || 0) : 0;
+        const tempMin18h    = extra ? (extra.temp_min_18h !== null ? parseFloat(extra.temp_min_18h) : null) : null;
+        const horaActual    = new Date().getHours();
+
+        // 🟡🟠🔴 Avisos OFICIALES de AEMET (litoral gaditano) — 11-dic-2026: van los primeros
+        if (extra && extra.aemet && Array.isArray(extra.aemet.avisos)) {
+            const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"];
+            const cuando = (iso) => { const t = new Date(iso); return isNaN(t) ? "" : DIAS[t.getDay()] + " " + t.getDate() + " " + String(t.getHours()).padStart(2,"0") + ":" + String(t.getMinutes()).padStart(2,"0"); };
+            for (const a of extra.aemet.avisos) {
+                const empezado = !a.inicio || new Date(a.inicio) <= new Date();
+                const tramo = empezado ? (a.fin ? " hasta el " + cuando(a.fin) : "") : " desde el " + cuando(a.inicio) + (a.fin ? " hasta el " + cuando(a.fin) : "");
+                const desc = a.descripcion ? ": " + String(a.descripcion).slice(0, 140) : "";
+                alertas.push({ nivel: a.rango >= 2 ? 'danger' : 'warn', icono: a.nivel === 'rojo' ? '🔴' : a.nivel === 'naranja' ? '🟠' : '🟡',
+                               texto: `AEMET aviso ${a.nivel}${a.fenomeno ? " por " + String(a.fenomeno).toLowerCase() : ""} en el litoral gaditano${tramo}${desc}` });
+            }
+        }
+
+        // 🌡️ Calor extremo
+        if (temp >= 38)
+            alertas.push({ nivel: 'danger', icono: '🌡️', texto: `Calor extremo: ${temp}°C. Evita exposición solar prolongada.` });
+        else if (temp >= 34)
+            alertas.push({ nivel: 'warn', icono: '☀️', texto: `Temperatura muy alta: ${temp}°C. Hidratación recomendada.` });
+
+        // 🔥 Ola de calor (3+ días consecutivos ≥35°C)
+        if (diasCalor >= 3)
+            alertas.push({ nivel: 'danger', icono: '🔥', texto: `Ola de calor: ${diasCalor} días consecutivos superando 35°C. Extrema precaución.` });
+        else if (diasCalor === 2)
+            alertas.push({ nivel: 'warn', icono: '🌡️', texto: `Segundo día consecutivo con máximas ≥35°C. Posible ola de calor.` });
+
+        // 🧊 Frío extremo
+        if (temp <= 2)
+            alertas.push({ nivel: 'danger', icono: '🧊', texto: `Frío extremo: ${temp}°C. Posible helada.` });
+        else if (temp <= 6)
+            alertas.push({ nivel: 'warn', icono: '🥶', texto: `Temperatura muy baja: ${temp}°C. Riesgo de helada nocturna.` });
+
+        // 🌨️ Aviso de helada nocturna — activo a partir de las 18h si temp ≤ 8°C
+        // 11-dic-2026: también de madrugada (00-08 h), como /alertas-data
+        if ((horaActual >= 18 || horaActual <= 8) && tempMin18h !== null && tempMin18h <= 8)
+            alertas.push({ nivel: 'warn', icono: '❄️', texto: `Riesgo de helada esta noche: temperatura bajando a ${tempMin18h.toFixed(1)}°C. Protege plantas y vehículos.` });
+
+        // 💨 Viento fuerte
+        if (racha >= 80)
+            alertas.push({ nivel: 'danger', icono: '🌬️', texto: `Racha de viento peligrosa: ${racha} km/h. Precaución extrema.` });
+        else if (racha >= 60)
+            alertas.push({ nivel: 'warn', icono: '💨', texto: `Viento fuerte: racha de ${racha} km/h. Ten cuidado en exterior.` });
+        else if (racha >= 40)
+            alertas.push({ nivel: 'info', icono: '🍃', texto: `Viento moderado: racha de ${racha} km/h.` });
+
+        // ⛈️ Tormenta eléctrica — lluvia intensa + presión cayendo bruscamente
+        if (lluviaH > 5 && tendPres <= -3)
+            alertas.push({ nivel: 'danger', icono: '⛈️', texto: `Posible tormenta eléctrica: lluvia intensa (${lluviaH} mm/h) y presión cayendo (${tendPres} hPa/3h).` });
+
+        // 🌧️ Lluvia activa
+        else if (lluviaH > 10)
+            alertas.push({ nivel: 'danger', icono: '⛈️', texto: `Lluvia intensa: ${lluviaH} mm/h. Posible tormenta.` });
+        else if (lluviaH > 2)
+            alertas.push({ nivel: 'warn', icono: '🌧️', texto: `Lluvia moderada: ${lluviaH} mm/h esta hora.` });
+        else if (lluviaH > 0)
+            alertas.push({ nivel: 'info', icono: '🌦️', texto: `Lluvia ligera activa. Hoy acumulado: ${lluvia} mm.` });
+
+        // 📉 Borrasca aproximándose
+        if (tendPres <= -4)
+            alertas.push({ nivel: 'danger', icono: '🌀', texto: `Borrasca inminente: presión cayendo ${tendPres} hPa en 3h. Mal tiempo próximo.` });
+        else if (tendPres <= -2)
+            alertas.push({ nivel: 'warn', icono: '📉', texto: `Presión en descenso rápido (${tendPres} hPa/3h). Probable empeoramiento.` });
+
+        // 📈 Mejora del tiempo
+        if (tendPres >= 3)
+            alertas.push({ nivel: 'ok', icono: '🌤️', texto: `Presión subiendo (${tendPres} hPa/3h). El tiempo mejora.` });
+
+        // 🌦️ Probabilidad de lluvia próximas horas (del pronóstico)
+        if (pron && pron.horario) {
+            const ahora = new Date();
+            const proximas6h = pron.horario.filter(h => {
+                const fh = new Date(h.fecha_hora);
+                const diffH = (fh - ahora) / 3600000;
+                return diffH >= 0 && diffH <= 6;
+            });
+            const maxProb = Math.max(...proximas6h.map(h => h.prob_lluvia || 0), 0);
+            const horaMax = proximas6h.find(h => (h.prob_lluvia || 0) === maxProb);
+            if (maxProb >= 70) {
+                const hora = horaMax ? new Date(horaMax.fecha_hora).getHours() + 'h' : '';
+                alertas.push({ nivel: 'warn', icono: '🌧️', texto: `Alta probabilidad de lluvia (${maxProb}%)${hora ? ' hacia las ' + hora : ''}.` });
+            } else if (maxProb >= 50) {
+                alertas.push({ nivel: 'info', icono: '🌦️', texto: `Posible lluvia en las próximas horas (${maxProb}% prob.).` });
+            }
+        }
+
+        return alertas;
+    }
+
+    // Datos curiosos para cuando no hay alertas
+    let datosCuriosos = [];
+    let curiosoActual = 0;
+
+    async function cargarDatosCuriosos() {
+        try {
+            const r = await (await fetch('/datos-curiosos')).json();
+            datosCuriosos = r.curiosos || [];
+        } catch(e) {}
+    }
+
+    function mostrarAlerta(idx) {
+        const items = alertasActivas.length ? alertasActivas : datosCuriosos.map(c => ({ ...c, nivel: 'curiosa' }));
+        const bar = document.getElementById('alerta-bar');
+
+        if (!items.length) {
+            bar.className = 'visible curiosa';
+            document.getElementById('alerta-icono').textContent = '🌤️';
+            document.getElementById('alerta-texto').textContent = 'Sin alertas activas · Todo en calma';
+            document.getElementById('alerta-puntos').innerHTML = '';
+            return;
+        }
+
+        idx = ((idx % items.length) + items.length) % items.length;
+        alertaActual = idx;
+        const a = items[idx];
+        bar.className = 'visible ' + (a.nivel || 'curiosa');
+        document.getElementById('alerta-icono').textContent = a.icono;
+        document.getElementById('alerta-texto').textContent = a.texto;
+        const pts = document.getElementById('alerta-puntos');
+        pts.innerHTML = items.length > 1 ? items.map((_, i) =>
+            `<div class="alerta-punto${i===idx?' activo':''}" onclick="mostrarAlerta(${i})"></div>`
+        ).join('') : '';
+    }
+
+    function iniciarRotacionAlertas() {
+        if (alertaTimer) clearInterval(alertaTimer);
+        const items = alertasActivas.length ? alertasActivas : datosCuriosos;
+        if (items.length > 1) {
+            alertaTimer = setInterval(() => mostrarAlerta(alertaActual + 1), 8000);
+        }
+    }
+
+    // Llamada principal — recibe datos Davis y pronóstico
+    let ultimosDatosDavis = null;
+    let datosExtra = null;
+
+    // Cargar datos extra para alertas avanzadas (cada 5 min)
+    async function cargarDatosExtra() {
+        try {
+            datosExtra = await (await fetch('/alertas-data')).json();
+        } catch(e) {}
+    }
+
+    // FRESCURA (24-sep): desde el movil se vio >30 C a las 6:00 con 23 C fuera: un dato viejo mostrado
+    // como actual (pagina cacheada por el service worker con su semilla, o pestana congelada en segundo
+    // plano). Cada dato lleva su hora; con mas de 5 min se ve en gris con 'dato de hace X'.
+    let __ultimoOk = null;
+    const __VIEJO_MS = 5 * 60 * 1000;
+    function __edadTxt(ms) {
+      const m = Math.round(ms / 60000);
+      if (m < 1) return 'ahora';
+      if (m < 60) return 'hace ' + m + ' min';
+      const h = Math.round(m / 60);
+      return h < 48 ? 'hace ' + h + ' h' : 'hace ' + Math.round(h / 24) + ' días';
+    }
+    function pintarFrescura() {
+      const t = document.getElementById('t_out'); if (!t) return;
+      let e = document.getElementById('t_edad');
+      if (!e) { e = document.createElement('div'); e.id = 't_edad'; e.className = 'sensor-sub'; t.parentNode.appendChild(e); }
+      if (__ultimoOk == null) { t.style.opacity = '.45'; e.textContent = 'sin hora del dato'; e.style.color = '#f59e0b'; return; }
+      const edad = Date.now() - __ultimoOk, viejo = edad > __VIEJO_MS;
+      t.style.opacity = viejo ? '.45' : '';
+      e.textContent = viejo ? ('⚠ dato de ' + __edadTxt(edad)) : ('actualizado ' + __edadTxt(edad));
+      e.style.color = viejo ? '#f59e0b' : '';
+    }
+    function marcarFrescura(ts) { __ultimoOk = ts || null; pintarFrescura(); }
+    setInterval(pintarFrescura, 30000);
+    function __alVolver() { pintarFrescura(); try { actualizarUI(); } catch (_) {} }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') __alVolver(); });
+    window.addEventListener('pageshow', __alVolver);
+
+    async function actualizarUI() {
+    // ── USAR DATOS SEMILLA DEL SERVIDOR (primer render instantáneo) ──
+    if (window.__DAVIS_SEED__ && !window.__SEED_USADO__) {
+        const s = window.__DAVIS_SEED__;
+        window.__SEED_USADO__ = true;
+        
+        document.getElementById("t_out").textContent   = s.temp + "°C";
+        document.getElementById("sens").textContent    = s.sens + "°C";
+        document.getElementById("h_out").textContent   = s.hum + "%";
+        document.getElementById("h_in").textContent    = s.hum_in;
+        document.getElementById("v_vel").textContent   = s.v_avg + " km/h";
+        if (document.getElementById("v_dir")) {
+            document.getElementById("v_dir").innerHTML = (parseFloat(s.v_avg) === 0 && !(parseFloat(s.v_racha) > 0)) ? "En calma" : s.v_dir + " <span class=\"wind-type\">" + (window.tipoViento ? window.tipoViento(s.v_dir) : "") + "</span>";
+        }
+        document.getElementById("v_racha").textContent = s.v_racha + " km/h";
+        document.getElementById("rain").textContent    = s.lluvia + " mm";
+        document.getElementById("pres").textContent    = s.pres + " hPa";
+        document.getElementById("sol").textContent     = s.solar + " W/m²";
+        document.getElementById("uv").textContent      = s.uv;
+        document.getElementById("t_in").textContent    = s.temp_in + "°C";
+        
+        marcarFrescura(window.__DAVIS_SEED_TS__ || null);
+        console.log("[seed] UI actualizada desde semilla del servidor");
+    }
+    
+
+        try {
+            const d = await (await fetch("/tiempo-real")).json();
+            if (d.error) return;
+            ultimosDatosDavis = d;
+            marcarFrescura(Date.now());
+            document.getElementById("t_out").textContent   = d.temp + "°C";
+            document.getElementById("sens").textContent    = d.sens + "°C";
+            document.getElementById("h_out").textContent   = d.hum + "%";
+            document.getElementById("h_in").textContent    = d.hum_in;
+            document.getElementById("v_vel").textContent   = d.v_avg + " km/h";
+            // 11-dic-2026: con viento 0 la Davis deja la dirección en N: no es Tramontana, es calma
+            document.getElementById("v_dir").innerHTML = (parseFloat(d.v_avg) === 0 && !(parseFloat(d.v_racha) > 0))
+                ? 'En calma'
+                : d.v_dir + ' <span class="wind-type">' + tipoViento(d.v_dir) + '</span>';
+            document.getElementById("v_racha").textContent = d.v_racha + " km/h";
+            document.getElementById("rain").textContent    = d.lluvia + " mm";
+            document.getElementById("pres").textContent    = d.pres + " hPa";
+            document.getElementById("sol").textContent     = d.solar + " W/m²";
+            document.getElementById("uv").textContent      = d.uv;
+            document.getElementById("t_in").textContent    = d.temp_in + "°C";
+            // 11-dic-2026: punto de rocío (Magnus) y extremos de hoy con su hora
+            {
+                const T = parseFloat(d.temp), H = parseFloat(d.hum);
+                let txt = "--";
+                if (Number.isFinite(T) && Number.isFinite(H) && H > 0 && H <= 100) {
+                    const g = Math.log(H / 100) + 17.62 * T / (243.12 + T);
+                    const td = 243.12 * g / (17.62 - g);
+                    txt = td.toFixed(1) + "°C" + (td >= 20 ? " · bochorno" : td >= 16 ? " · húmedo" : "");
+                }
+                document.getElementById("rocio").textContent = txt;
+            }
+            cargarExtremosHoy();
+            marcarRadar(d);
+
+            // Evaluar alertas con datos actuales
+            alertasActivas = evaluarAlertas(d, pronData, datosExtra);
+            mostrarAlerta(0);
+            iniciarRotacionAlertas();
+        } catch(e) {}
+    }
+
+    // ── GRÁFICAS DE LAS TARJETAS Y ROSA DE LOS VIENTOS (11-dic-2026) ──
+    const GRAF = {
+        temp: { t: "Temperatura", c: "#d35400" }, hum: { t: "Humedad", c: "#1f78b4" }, viento: { t: "Viento medio", c: "#1c8040", rosa: true },
+        racha: { t: "Racha", c: "#1c8040", rosa: true }, lluvia: { t: "Lluvia", c: "#1f78b4", barras: true },
+        presion: { t: "Presión", c: "#7b3fa0" }, solar: { t: "Radiación solar", c: "#c99a00" },
+    };
+    let grafActual = { v: null, modo: "24h" };
+    document.querySelectorAll(".sensor-card[data-graf]").forEach(el => el.addEventListener("click", () => abrirGrafica(el.dataset.graf)));
+    function cerrarGrafica() { document.getElementById("graf-overlay").classList.remove("open"); }
+    function abrirGrafica(v) {
+        grafActual = { v, modo: "24h" };
+        document.getElementById("graf-titulo").textContent = GRAF[v].t;
+        const modos = [["24h", "24 h"], ["7d", "7 días"]].concat(GRAF[v].rosa ? [["rosa:24h", "Rosa 24 h"], ["rosa:30d", "Rosa 30 días"], ["rosa:365d", "Rosa 1 año"]] : []);
+        document.getElementById("graf-botones").innerHTML = modos.map(([m, t]) => `<button data-m="${m}">${t}</button>`).join("");
+        document.querySelectorAll("#graf-botones button").forEach(b => b.onclick = () => { grafActual.modo = b.dataset.m; pintarGrafica(); });
+        document.getElementById("graf-overlay").classList.add("open");
+        pintarGrafica();
+    }
+    async function pintarGrafica() {
+        const { v, modo } = grafActual, cuerpo = document.getElementById("graf-cuerpo"), info = document.getElementById("graf-info"), pie = document.getElementById("graf-pie");
+        document.querySelectorAll("#graf-botones button").forEach(b => b.classList.toggle("on", b.dataset.m === modo));
+        cuerpo.innerHTML = '<div class="pron-loading"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>'; info.textContent = ""; pie.textContent = "";
+        const f = (x, d = 1) => x == null ? "--" : Number(x).toFixed(d).replace(".", ",");
+        try {
+            if (modo.startsWith("rosa:")) {
+                const r = await (await fetch("/rosa?rango=" + modo.slice(5))).json();
+                if (r.error) throw 0;
+                cuerpo.innerHTML = svgRosa(r);
+                info.textContent = `Levante ${f(r.levante)} % · Poniente ${f(r.poniente)} %`;
+                pie.textContent = `Tiempo con viento: ${f(r.horas_con_viento, 0)} h · en calma: ${f(r.horas_calma, 0)} h (las calmas no cuentan en la rosa). Toca un pétalo para ver su porcentaje.`;
+                cuerpo.querySelectorAll("[data-d]").forEach(el => el.addEventListener("click", () => { const d = r.dirs.find(x => x.d === el.dataset.d); info.textContent = `${d.d}: ${f(d.pct)} % del tiempo con viento · media ${f(d.medio)} km/h`; }));
+                return;
+            }
+            const s = await (await fetch(`/serie?var=${v}&rango=${modo}`)).json();
+            if (s.error || !s.puntos.length) throw 0;
+            cuerpo.innerHTML = svgSerie(s, GRAF[v]);
+            const resumen = v === "lluvia" ? `Total: ${f(s.total)} mm` : `Mín ${f(s.min)} · Máx ${f(s.max)} ${s.unidad}`;
+            info.textContent = resumen;
+            pie.textContent = (modo === "24h" ? "Cada punto: 10 min" : "Cada punto: 1 h") + (v === "racha" ? " (racha máxima)" : v === "lluvia" ? " (mm caídos)" : " (media)") + ". Toca o pasa el dedo por la gráfica.";
+            const svg = cuerpo.querySelector("svg"), cur = svg.querySelector(".cur"), pts = s.puntos.filter(p => p[1] != null);
+            const mover = (ev) => {
+                const rc = svg.getBoundingClientRect(), x = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - rc.left) / rc.width * 600;
+                let mejor = pts[0], md = 1e9; for (const p of pts) { const d = Math.abs(p.x - x); if (d < md) { md = d; mejor = p; } }
+                cur.setAttribute("x1", mejor.x); cur.setAttribute("x2", mejor.x); cur.style.display = "";
+                const dia = new Date(mejor[0]); info.textContent = `${dia.toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })} ${mejor[0].slice(11, 16)} → ${f(mejor[1])} ${s.unidad}   (${resumen})`;
+            };
+            svg.addEventListener("mousemove", mover); svg.addEventListener("touchmove", e => { e.preventDefault(); mover(e); }, { passive: false }); svg.addEventListener("click", mover);
+        } catch (e) { cuerpo.innerHTML = '<p style="font-size:.8em">Sin datos para esta gráfica ahora mismo.</p>'; }
+    }
+    function svgSerie(s, cfg) {
+        const W = 600, H = 230, L = 46, R = 8, T = 10, B = 26;
+        const ok = s.puntos.filter(p => p[1] != null);
+        let mn = s.min, mx = s.max; if (cfg.barras || s.var === "solar" || s.var === "viento" || s.var === "racha") mn = 0;
+        if (mx === mn) { mx += 1; mn -= cfg.barras ? 0 : 1; }
+        const pad = (mx - mn) * 0.08; if (!cfg.barras && mn !== 0) mn -= pad; mx += pad;
+        const t0 = new Date(s.puntos[0][0]).getTime(), t1 = new Date(s.puntos[s.puntos.length - 1][0]).getTime() || t0 + 1;
+        const X = (t) => L + (new Date(t).getTime() - t0) / Math.max(1, t1 - t0) * (W - L - R), Y = (v) => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
+        ok.forEach(p => { p.x = X(p[0]); });
+        let g = "";
+        for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="rgba(0,0,0,.07)"/><text x="${L - 5}" y="${y + 3}" font-size="10" text-anchor="end" fill="#667">${Math.abs(mx - mn) < 5 ? v.toFixed(1) : Math.round(v)}</text>`; }
+        const paso = s.rango === "24h" ? 3 * 3600e3 : 86400e3;
+        for (let t = Math.ceil(t0 / paso) * paso; t <= t1; t += paso) { const d = new Date(t), x = X(d); g += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="rgba(0,0,0,.05)"/><text x="${x}" y="${H - 8}" font-size="10" text-anchor="middle" fill="#667">${s.rango === "24h" ? String(d.getHours()).padStart(2, "0") + "h" : d.toLocaleDateString("es-ES", { weekday: "short" })}</text>`; }
+        let datos;
+        if (cfg.barras) { const bw = Math.max(1, (W - L - R) / s.puntos.length - 1); datos = ok.map(p => p[1] > 0 ? `<rect x="${p.x - bw / 2}" y="${Y(p[1])}" width="${bw}" height="${Y(0) - Y(p[1])}" fill="${cfg.c}" opacity=".75"/>` : "").join(""); }
+        else {
+            const linea = ok.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" ");
+            datos = `<path d="${linea} L${ok[ok.length - 1].x} ${H - B} L${ok[0].x} ${H - B}Z" fill="${cfg.c}" opacity=".12"/><path d="${linea}" fill="none" stroke="${cfg.c}" stroke-width="2" stroke-linejoin="round"/>`;
+        }
+        return `<svg class="graf-svg" viewBox="0 0 ${W} ${H}">${g}${datos}<line class="cur" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#333" stroke-dasharray="3 3" style="display:none"/></svg>`;
+    }
+    function svgRosa(r) {
+        const C = 170, Rm = 140, mx = Math.max(1, ...r.dirs.map(d => d.pct));
+        const LEV = ["NE", "ENE", "E", "ESE", "SE"], PON = ["SW", "WSW", "W", "WNW", "NW"];
+        let g = "";
+        for (const k of [0.25, 0.5, 0.75, 1]) g += `<circle cx="${C}" cy="${C}" r="${Rm * k}" fill="none" stroke="rgba(0,0,0,.08)"/><text x="${C + 3}" y="${C - Rm * k + 11}" font-size="9" fill="#889">${Math.round(mx * k)}%</text>`;
+        r.dirs.forEach((d, i) => {
+            const a0 = (i * 22.5 - 9) * Math.PI / 180, a1 = (i * 22.5 + 9) * Math.PI / 180, rr = Rm * d.pct / mx;
+            const P = (a, rad) => `${(C + rad * Math.sin(a)).toFixed(1)} ${(C - rad * Math.cos(a)).toFixed(1)}`;
+            const col = LEV.includes(d.d) ? "#d35400" : PON.includes(d.d) ? "#1f78b4" : "#7f8c8d";
+            if (rr > 0.5) g += `<path data-d="${d.d}" d="M${C} ${C} L${P(a0, rr)} A${rr} ${rr} 0 0 1 ${P(a1, rr)} Z" fill="${col}" opacity=".78" style="cursor:pointer"><title>${d.d}: ${d.pct}%</title></path>`;
+            if (i % 2 === 0) { const a = i * 22.5 * Math.PI / 180; g += `<text x="${C + (Rm + 16) * Math.sin(a)}" y="${C - (Rm + 16) * Math.cos(a) + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="#445">${d.d}</text>`; }
+        });
+        return `<svg class="rosa-svg" viewBox="0 0 340 340">${g}<text x="8" y="334" font-size="10" fill="#d35400">■ Levante</text><text x="80" y="334" font-size="10" fill="#1f78b4">■ Poniente</text></svg>`;
+    }
+
+    // ── PLAYA (11-dic-2026) ── Open-Meteo Marine + viento real de la Davis; reglas en modules/playa.js
+    async function cargarPlaya() {
+        try {
+            const p = await (await fetch("/playa")).json();
+            if (p.error) return;
+            const f = (v, d = 1) => v == null ? "--" : Number(v).toFixed(d).replace(".", ",");
+            const cls = { 0: "baja", 1: "buena", 2: "moderada", 3: "mala" }[p.estado.nivel] || "baja";
+            const b = document.getElementById("playa-badge"); b.className = "aire-badge " + cls; b.textContent = p.estado.etiqueta;
+            document.getElementById("playa-motivo").textContent = p.estado.motivos.join(" · ");
+            document.getElementById("playa-ola").textContent = f(p.mar.ola) + " m";
+            document.getElementById("playa-ola-sub").textContent = (p.mar.periodo != null ? f(p.mar.periodo, 0) + " s" : "") + (p.mar.dir_ola ? " · del " + p.mar.dir_ola : "");
+            document.getElementById("playa-agua").textContent = f(p.mar.agua) + " °C";
+            document.getElementById("playa-viento").textContent = p.viento ? (p.viento.tipo === "calma" ? "Viento: en calma" : p.viento.tipo + (p.viento.racha != null ? " " + f(p.viento.racha, 0) + " km/h" : "")) : "Viento: --";
+            const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+            document.getElementById("playa-mareas").textContent = (p.mareas || []).map(m =>
+                (m.tipo === "pleamar" ? "▲ Pleamar " : "▼ Bajamar ") + m.hora.slice(11, 16) + (m.hora.slice(0, 10) !== hoy ? " (mañana)" : "")).join("  ·  ") || "--";
+        } catch (e) {}
+    }
+
+    // ── RADAR (11-dic-2026) ── el iframe solo se carga al abrir (no gasta datos si no se usa)
+    function abrirRadar() {
+        const f = document.getElementById("radar-frame");
+        if (!f.src) f.src = "https://www.rainviewer.com/map.html?loc=36.42,-6.15,8&oFa=0&oC=1&oU=0&oCS=1&oF=0&oAP=1&c=3&o=83&lm=1&layer=radar&sm=1&sn=1";
+        document.getElementById("radar-overlay").classList.add("open");
+    }
+    function cerrarRadar() { document.getElementById("radar-overlay").classList.remove("open"); }
+    // Resalta el botón si llueve ahora o el pronóstico da ≥ 40 % en las próximas 6 h
+    function marcarRadar(d) {
+        const llueve = parseFloat(d && d.lluvia_rate) > 0;
+        let prob = 0;
+        if (pronData && Array.isArray(pronData.horario)) {
+            const ahora = Date.now();
+            for (const h of pronData.horario) { const t = new Date(h.fecha_hora).getTime(); if (t >= ahora - 3600000 && t <= ahora + 6 * 3600000) prob = Math.max(prob, h.prob_lluvia || 0); }
+        }
+        document.getElementById("btn-radar").classList.toggle("radar-activo", llueve || prob >= 40);
+    }
+
+    // ── EXTREMOS DE HOY (11-dic-2026) ──
+    async function cargarExtremosHoy() {
+        try {
+            const x = await (await fetch("/hoy-extremos")).json();
+            if (x.error) return;
+            const f = (v) => Number(v).toFixed(1).replace(".", ",");
+            document.getElementById("t_ext").textContent =
+                (x.tmax ? "▲" + f(x.tmax.v) + "° " + x.tmax.h : "") + (x.tmin ? " ▼" + f(x.tmin.v) + "° " + x.tmin.h : "");
+            document.getElementById("racha_ext").textContent =
+                x.racha ? (Number(x.racha.v) > 0 ? "Hoy: " + f(x.racha.v) + " km/h " + (x.racha.d || "") + " (" + x.racha.h + ")" : "Hoy: en calma") : "";
+            document.getElementById("rain_ext").textContent =
+                (x.lluvia_int_max != null && x.lluvia_int_max > 0) ? "Máx. hoy: " + f(x.lluvia_int_max) + " mm/h" : "";
+        } catch(e) {}
+        // Año hidrológico (desde el 1 de octubre) frente a la media de los años completos de la estación
+        try {
+            const h = await (await fetch("/anio-hidrologico")).json();
+            const el = document.getElementById("rain_hidro");
+            if (h && h.mm != null) {
+                const r = (v) => Math.round(v).toLocaleString("es-ES");
+                el.textContent = "Desde 1-oct: " + r(h.mm) + " mm" + (h.media_a_fecha != null ? " (media " + r(h.media_a_fecha) + ")" : "");
+                el.title = "Año hidrológico " + h.anio + ". Media de " + (h.anios_media || []).join(", ") + " a esta misma fecha; año completo de media: " + (h.media_total != null ? r(h.media_total) + " mm" : "sin dato");
+            }
+        } catch(e) {}
+    }
+
+    // ── AIRE Y POLEN ──
+    function aqiBadge(aqi) {
+        if (aqi == null) return { cls: "buena", txt: "--" };
+        if (aqi <= 25) return { cls: "buena", txt: "Buena" };
+        if (aqi <= 50) return { cls: "buena", txt: "Aceptable" };
+        if (aqi <= 75) return { cls: "moderada", txt: "Moderada" };
+        if (aqi <= 100) return { cls: "mala", txt: "Mala" };
+        return { cls: "mala", txt: "Muy mala" };
+    }
+    function polenBadge(val) {
+        if (val == null) return { cls: "baja", txt: "--" };
+        if (val < 1) return { cls: "baja", txt: "Nulo" };
+        if (val < 10) return { cls: "baja", txt: "Bajo" };
+        if (val < 30) return { cls: "media", txt: "Medio" };
+        if (val < 60) return { cls: "alta", txt: "Alto" };
+        return { cls: "alta", txt: "Muy alto" };
+    }
+    let datosAire = null;
+    async function cargarAire() {
+        try {
+            const d = await (await fetch("/aire")).json();
+            if (d.error) return;
+            datosAire = d;
+            const a = d.actual;
+            document.getElementById("aqi-val").textContent = a.aqi;
+            const ab = aqiBadge(a.aqi);
+            const aqiB = document.getElementById("aqi-badge");
+            aqiB.className = "aire-badge " + ab.cls; aqiB.textContent = ab.txt;
+            document.getElementById("aqi-sub").textContent = "Índice europeo CAQI";
+            document.getElementById("gram-val").textContent = a.polen.gramineas != null ? a.polen.gramineas.toFixed(1) : "--";
+            const gb = polenBadge(a.polen.gramineas);
+            const gB = document.getElementById("gram-badge");
+            gB.className = "aire-badge " + gb.cls; gB.textContent = gb.txt;
+            document.getElementById("gram-sub").textContent = "Pico 24h: " + (d.pico24h.gramineas || 0).toFixed(1);
+            document.getElementById("olivo-val").textContent = a.polen.olivo != null ? a.polen.olivo.toFixed(1) : "--";
+            const ob = polenBadge(a.polen.olivo);
+            const oB = document.getElementById("olivo-badge");
+            oB.className = "aire-badge " + ob.cls; oB.textContent = ob.txt;
+            document.getElementById("olivo-sub").textContent = "Pico 24h: " + (d.pico24h.olivo || 0).toFixed(1);
+            document.getElementById("pm25-val").textContent = a.pm25 != null ? a.pm25.toFixed(1) : "--";
+            document.getElementById("pm10-val").textContent = a.pm10 != null ? a.pm10.toFixed(1) : "--";
+            document.getElementById("o3-val").textContent = a.o3 != null ? Math.round(a.o3) : "--";
+        } catch(e) {}
+    }
+    // INIT — paralelo para no bloquear sensores
+    actualizarUI(); cargarDatosExtra(); cargarTendencias(); cargarPronostico(); cargarQuota(); cargarDatosCuriosos(); cargarAire();
+    setInterval(actualizarUI, 30000);
+    setInterval(cargarTendencias, 5*60*1000);
+    setInterval(cargarPronostico, 30*60*1000);
+    setInterval(cargarDatosExtra, 5*60*1000);
+    setInterval(cargarDatosCuriosos, 30*60*1000);
+    setInterval(cargarAire, 15*60*1000);
+    cargarPlaya(); setInterval(cargarPlaya, 10*60*1000);
+
+    // ═══════════════════════════════════════════════
+    // VOZ — Reconocimiento (Web Speech) + Síntesis (ElevenLabs)
+    // ═══════════════════════════════════════════════
+    let vozActiva = false;
+    let reconociendo = false;
+    let recognition = null;
+    let audioActual = null;
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btnMic = document.getElementById("btn-mic");
+
+    if (!SpeechRec) {
+        btnMic.classList.add("no-soportado");
+        btnMic.title = "Voz no disponible en este navegador";
+    } else {
+        recognition = new SpeechRec();
+        recognition.lang = "es-ES";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+            reconociendo = true;
+            btnMic.classList.add("escuchando");
+            btnMic.innerHTML = '<i class="fas fa-stop"></i>';
+            const hist = document.getElementById("chat-history");
+            hist.innerHTML += '<div class="msg-escuchando" id="msg-esc"><span></span><span></span><span></span> Escuchando...</div>';
+            hist.scrollTop = hist.scrollHeight;
+        };
+
+        recognition.onresult = (e) => {
+            const texto = e.results[0][0].transcript;
+            const me = document.getElementById("msg-esc");
+            if (me) me.remove();
+            document.getElementById("userInput").value = texto;
+            enviarMensaje();
+        };
+
+        recognition.onerror = (e) => {
+            const me = document.getElementById("msg-esc");
+            if (me) me.remove();
+            if (e.error !== "aborted") {
+                const hist = document.getElementById("chat-history");
+                const msg = e.error === "not-allowed" ? "Permiso de micrófono denegado." :
+                            e.error === "no-speech"   ? "No se detectó voz. Inténtalo de nuevo." :
+                            "Error de micrófono: " + e.error;
+                hist.innerHTML += '<div class="message bot-msg" style="color:var(--red);font-size:0.82em">&#9888; ' + msg + '</div>';
+                hist.scrollTop = hist.scrollHeight;
+            }
+            pararMic();
+        };
+
+        recognition.onend = () => { pararMic(); };
+    }
+
+    function toggleMic() {
+        if (!recognition) return;
+        if (reconociendo) { recognition.abort(); pararMic(); }
+        else {
+            if (audioActual) { audioActual.pause(); audioActual = null; }
+            recognition.start();
+        }
+    }
+
+    function pararMic() {
+        reconociendo = false;
+        btnMic.classList.remove("escuchando");
+        btnMic.innerHTML = '<i class="fas fa-microphone"></i>';
+    }
+
+    async function hablar(texto) {
+        if (!vozActiva) return;
+        const limpio = texto.replace(/<[^>]*>/g, "").replace(/RUTA:[^\n]*/gm, "").trim();
+        if (!limpio) return;
+        if (audioActual) { audioActual.pause(); audioActual = null; }
+        // 11-dic-2026: no hay servidor de voz (/tts daba 404 en cada respuesta): voz del navegador directamente
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(limpio);
+        utt.lang = "es-ES"; utt.rate = 1.0;
+        window.speechSynthesis.speak(utt);
+    }
+
+    function toggleVoz() {
+        vozActiva = !vozActiva;
+        const btn = document.getElementById("btn-voz");
+        btn.textContent = vozActiva ? "🔊" : "🔇";
+        btn.title = vozActiva ? "Silenciar voz" : "Activar voz";
+        btn.classList.toggle("silenciado", !vozActiva);
+        if (!vozActiva) {
+            if (audioActual) { audioActual.pause(); audioActual = null; }
+            window.speechSynthesis && window.speechSynthesis.cancel();
+        }
+    }
+</script>
+</body>
+</html>
