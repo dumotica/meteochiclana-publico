@@ -24,7 +24,7 @@ Comparte servidor y base de datos MariaDB con otros proyectos domésticos.
 |---|---|
 | Procesos (PM2) | `meteo` (`server.js`, puerto **3000**) y `grabador` (`grabador.js`, Davis → MariaDB cada minuto) |
 | Base de datos | MariaDB: tablas `registros` (una fila por minuto) y `resumen_diario` (una por día); credenciales en `.env` |
-| Acceso público | `https://dumotica.com` vía Cloudflare Tunnel |
+| Acceso público | `https://dumotica.com` |
 | Configuración | copia `.env.example` a `.env` y rellénalo |
 
 ## Estructura
